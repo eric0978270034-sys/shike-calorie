@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食刻卡路里｜NutriLens 外食族 AI 飲食控管與配餐</title>
+<style>
+:root{
+  --bg:#f4faf6;--surface:#ffffff;--surface2:#edf6f0;--border:#d5e5db;--border-hl:#a7dfc0;
+  --text:#1e2f26;--muted:#526b5e;--green:#059669;--green-dark:#047857;--teal:#0d9488;
+  --amber:#d97706;--red:#dc2626;--red-bg:#fef2f2;--red-bd:#fecaca;
+  --ok-bg:#ecfdf5;--ok-bd:#a7f3d0;--shadow:0 6px 20px rgba(6,78,59,.06);
+}
+[data-theme="dark"]{
+  --bg:#0b1713;--surface:#11221c;--surface2:#172d25;--border:#213d33;--border-hl:#1f6f54;
+  --text:#e8f5ee;--muted:#93b4a4;--green:#10b981;--green-dark:#34d399;--teal:#2dd4bf;
+  --amber:#f59e0b;--red:#f87171;--red-bg:#2d1618;--red-bd:#6b262a;
+  --ok-bg:#102c22;--ok-bd:#1e6248;--shadow:0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;transition:background .2s,color .2s}
+
+/* Sidebar */
+.side{width:230px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.brand-ic{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#059669,#14b8a6);display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;flex:none}
+.brand h1{font-size:18px;font-weight:800;line-height:1.2}
+.brand span{font-size:12px;color:var(--muted)}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;border-radius:11px;background:transparent;color:var(--text);font:600 15px inherit;cursor:pointer;text-align:left;transition:.15s}
+.nav-btn:hover{background:var(--surface2)}
+.nav-btn.active{background:var(--ok-bg);color:var(--green-dark);font-weight:800;border:1px solid var(--border-hl)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--border)}
+.mini-btn{padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:700 13px inherit;cursor:pointer}
+.mini-btn:hover{border-color:var(--green)}
+
+/* Main */
+.main{flex:1;padding:24px 30px 48px;max-width:1180px;margin:0 auto;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.topbar .greet{font-size:13px;color:var(--muted)}
+.topbar h2{font-size:26px;font-weight:800;margin-top:2px}
+.pill-row{display:flex;gap:8px;align-items:center}
+.pill{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.pill.hl{background:var(--green);border-color:var(--green);color:#fff}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.step{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
+.step:hover,.step.done{border-color:var(--green);background:var(--ok-bg)}
+.step small{display:block;font-size:11px;font-weight:800;color:var(--green-dark);margin-bottom:3px}
+.step b{display:block;font-size:14px;margin-bottom:2px}
+.step span{font-size:12px;color:var(--muted)}
+
+/* Cards & Grid */
+.grid2{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;margin-bottom:20px}
+.grid2-eq{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+.card h3{font-size:18px;font-weight:800;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+
+/* Goal Switch */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface2);padding:4px;border-radius:12px;margin-bottom:16px}
+.seg button{border:none;border-radius:9px;padding:8px 0;font:700 14px inherit;background:transparent;color:var(--muted);cursor:pointer}
+.seg button.active{background:var(--green);color:#fff}
+
+/* Ring */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0}
+.ring-box{position:relative;width:168px;height:168px;display:grid;place-items:center}
+.ring-box svg{transform:rotate(-90deg)}
+.ring-val{position:absolute;text-align:center}
+.ring-val small{display:block;font-size:12px;color:var(--muted)}
+.ring-val b{display:block;font-size:32px;font-weight:800;line-height:1.1}
+.ring-val span{font-size:12px;color:var(--muted)}
+.ring-sub{margin-top:10px;font-size:14px;font-weight:700;color:var(--green-dark)}
+
+/* Progress bars */
+.bar-item{margin-bottom:14px}
+.bar-top{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:6px}
+.bar-track{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width .35s}
+.alert{border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-top:12px}
+.alert.danger{background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red)}
+.alert.ok{background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--green-dark)}
+
+/* Meal List */
+.meal-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:var(--bg)}
+.meal-item:last-child{margin-bottom:0}
+.meal-title{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--ok-bg);color:var(--green-dark);border:1px solid var(--border-hl)}
+.meal-meta{font-size:13px;color:var(--muted);margin-top:4px}
+.meal-right{text-align:right;display:flex;align-items:center;gap:12px}
+.meal-kcal{font-size:17px;font-weight:800}
+.del-btn{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px}
+.del-btn:hover{color:var(--red);border-color:var(--red)}
+
+/* Swap cards */
+.swap-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.swap-card{border:1px solid var(--border-hl);background:var(--bg);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.swap-pair{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;gap:8px}
+.swap-side{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px}
+.swap-side.new{background:var(--ok-bg);border-color:var(--border-hl)}
+.swap-side small{display:block;font-size:11px;color:var(--muted)}
+.swap-side b{display:block;font-size:14px;margin:2px 0}
+.swap-side span{font-size:12px;color:var(--muted)}
+.save-tags{display:flex;gap:8px;flex-wrap:wrap}
+.save-tag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;background:var(--ok-bg);color:var(--green-dark)}
+.btn{border:none;border-radius:10px;padding:10px 16px;font:800 14px inherit;cursor:pointer;transition:.15s}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:var(--green-dark)}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-outline{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--green)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Log page */
+.input-row{display:flex;gap:8px;margin-bottom:12px}
+.inp{flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:15px inherit}
+.chip-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:600 13px inherit;cursor:pointer}
+.chip:hover,.chip.active{border-color:var(--green);background:var(--ok-bg);color:var(--green-dark)}
+.cam-box{border:2px dashed var(--border-hl);border-radius:14px;padding:18px;text-align:center;background:var(--bg);margin-top:12px}
+.cam-preview{max-height:170px;border-radius:10px;margin:0 auto 10px;display:none}
+.stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat-box{background:var(--surface2);border-radius:11px;padding:11px;text-align:center}
+.stat-box b{display:block;font-size:20px}
+.stat-box small{font-size:12px;color:var(--muted)}
+.light-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.light{border:1px solid var(--border);border-radius:10px;padding:8px;font-size:12px;text-align:center;font-weight:700}
+.light.g{border-color:#86efac;color:var(--green-dark);background:var(--ok-bg)}
+.light.y{border-color:#fcd34d;color:var(--amber)}
+.light.r{border-color:var(--red-bd);color:var(--red);background:var(--red-bg)}
+
+/* Catalog */
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cat-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.cat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.grade{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px}
+.grade.A{background:#dcfce7;color:#166534}.grade.B{background:#fef3c7;color:#92400e}.grade.C{background:#fee2e2;color:#991b1b}
+
+/* Toast */
+.toast{position:fixed;right:24px;bottom:24px;background:#064e3b;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.22);opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;transform:translateY(0)}
+
+.page{display:none}.page.active{display:block}
+@media(max-width:960px){
+  body{flex-direction:column}
+  .side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:12px}
+  .brand{border:0;margin:0;padding:0 10px 0 0}
+  .side-foot{margin:0 0 0 auto;border:0;padding:0;flex-direction:row}
+  .nav-btn{width:auto;padding:8px 12px}
+  .steps,.grid2,.grid2-eq,.swap-grid,.cat-grid{grid-template-columns:1fr}
+  .stat4,.light-row{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand">
+    <div class="brand-ic">食</div>
+    <div><h1>食刻卡路里</h1><span>NutriLens 外食智控</span></div>
+  </div>
+  <button class="nav-btn active" data-page="today">🕒 今日儀表板</button>
+  <button class="nav-btn" data-page="log">📷 紀錄一餐</button>
+  <button class="nav-btn" data-page="swap">🔄 無痛替換</button>
+  <button class="nav-btn" data-page="catalog">🍱 品項庫 (42)</button>
+  <button class="nav-btn" data-page="next">🥗 下餐配餐</button>
+  <div class="side-foot">
+    <button class="mini-btn" id="themeBtn">🌙 切換深色模式</button>
+    <button class="mini-btn" id="resetBtn">↺ 重設示範資料</button>
+  </div>
+</aside>
+
+<main class="main">
+  <!-- PAGE 1: 今日儀表板 -->
+  <section class="page active" id="page-today">
+    <div class="topbar">
+      <div><div class="greet" id="dateStr">今天也要好好吃</div><h2>今日飲控總覽</h2></div>
+      <div class="pill-row">
+        <span class="pill" id="goalBadge">減脂目標 1,800 kcal</span>
+        <button class="btn btn-primary" onclick="goPage('log')">＋ 紀錄一餐</button>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step done" onclick="goPage('today')"><small>STEP 1</small><b>設定目標</b><span>減脂／維持／增肌</span></div>
+      <div class="step done" onclick="goPage('log')"><small>STEP 2</small><b>口語輸入外食</b><span>快選或拍照拆解</span></div>
+      <div class="step done" onclick="goPage('today')"><small>STEP 3</small><b>檢視紅燈提醒</b><span>油脂與鈉含量檢核</span></div>
+      <div class="step" onclick="goPage('swap')"><small>STEP 4</small><b>套用餐點替換</b><span>同場景省卡減鈉</span></div>
+      <div class="step" onclick="goPage('next')"><small>STEP 5</small><b>加入下餐配餐</b><span>依剩餘額度搭配</span></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="seg" id="goalSeg">
+          <button class="active" data-goal="cut">減脂</button>
+          <button data-goal="keep">維持</button>
+          <button data-goal="bulk">增肌</button>
+        </div>
+        <div class="ring-wrap">
+          <div class="ring-box">
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle cx="84" cy="84" r="68" fill="none" stroke="var(--surface2)" stroke-width="14"/>
+              <circle id="ringArc" cx="84" cy="84" r="68" fill="none" stroke="var(--green)" stroke-width="14" stroke-linecap="round" stroke-dasharray="427.26" stroke-dashoffset="100"/>
+            </svg>
+            <div class="ring-val">
+              <small>今日已攝取</small>
+              <b id="kcalNow">0</b>
+              <span id="kcalMax">/ 1,800 kcal</span>
+            </div>
+          </div>
+          <div class="ring-sub" id="remainTxt">還剩 370 kcal・蛋白質差 76 g</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>營養素進度與風險提醒</h3>
+        <div class="bar-item">
+          <div class="bar-top"><span>蛋白質</span><span id="pTxt">0 / 120 g</span></div>
+          <div class="bar-track"><div class="bar-fill" id="pBar" style="background:var(--green)"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-top"><span>鈉含量（建議上限 2,400 mg）</span><span id="naTxt">0 / 2,400 mg</span></div>
+          <div class="bar-track"><div class="bar-fill" id="naBar" style="background:var(--amber)"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-top"><span>油脂（建議上限 60 g）</span><span id="fTxt">0 / 60 g</span></div>
+          <div class="bar-track"><div class="bar-fill" id="fBar" style="background:var(--red)"></div></div>
+        </div>
+        <div id="warnBox" class="alert danger"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>今日餐點紀錄 <span class="pill" id="mealCount">0 筆</span></h3>
+      <div id="mealList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: 紀錄一餐 -->
+  <section class="page" id="page-log">
+    <div class="topbar">
+      <div><div class="greet">口語輸入、範例快選或上傳餐點照片</div><h2>紀錄一餐</h2></div>
+    </div>
+    <div class="grid2-eq">
+      <div class="card">
+        <h3>口語輸入餐點</h3>
+        <div class="input-row">
+          <input class="inp" id="mealInput" placeholder="例如：晚餐牛肉麵加一顆茶葉蛋" value="晚餐牛肉麵加一顆茶葉蛋">
+          <button class="btn btn-primary" id="parseBtn">解析</button>
+        </div>
+        <div class="chip-list" id="sampleChips">
+          <button class="chip">中午吃雞腿便當，配一杯珍珠奶茶半糖</button>
+          <button class="chip active">晚餐牛肉麵加一顆茶葉蛋</button>
+          <button class="chip">超商買了舒肥雞胸肉和御飯糰</button>
+          <button class="chip">下午茶鹹酥雞配無糖青茶</button>
+        </div>
+        <div class="cam-box">
+          <img id="camPreview" class="cam-preview" alt="餐點預覽">
+          <p style="font-size:14px;font-weight:700;margin-bottom:10px">或上傳餐點照片 / 點選下方示範餐點</p>
+          <input type="file" id="photoInput" accept="image/*" style="display:none">
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+            <button class="btn btn-outline" onclick="document.getElementById('photoInput').click()">📷 上傳照片</button>
+            <button class="chip" onclick="quickParse('炸雞腿便當')">🍗 炸雞腿便當</button>
+            <button class="chip" onclick="quickParse('牛肉麵')">🍜 牛肉麵</button>
+            <button class="chip" onclick="quickParse('雞胸沙拉')">🥗 雞胸沙拉</button>
+            <button class="chip" onclick="quickParse('珍珠奶茶半糖')">🧋 珍珠奶茶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="parseResult">
+        <h3>解析結果與紅綠燈提醒 <span class="badge" id="confBadge">語意解析</span></h3>
+        <div style="font-size:20px;font-weight:800;margin-bottom:12px" id="resTitle">—</div>
+        <div class="stat4">
+          <div class="stat-box"><b id="rKcal">0</b><small>熱量 kcal</small></div>
+          <div class="stat-box"><b id="rPro">0 g</b><small>蛋白質</small></div>
+          <div class="stat-box"><b id="rFat">0 g</b><small>油脂</small></div>
+          <div class="stat-box"><b id="rNa">0 mg</b><small>鈉含量</small></div>
+        </div>
+        <div class="light-row" id="lightRow"></div>
+        <div id="resBreakdown" style="font-size:13.5px;color:var(--muted);margin-bottom:12px;line-height:1.6"></div>
+        <div style="margin-bottom:14px">
+          <label style="font-size:13px;font-weight:700">份量微調：<span id="portionVal">100%</span></label>
+          <input type="range" id="portionRange" min="50" max="150" step="10" value="100" style="width:100%;margin-top:6px;accent-color:var(--green)">
+        </div>
+        <div id="resSwap" class="alert ok" style="margin-bottom:14px"></div>
+        <button class="btn btn-primary" style="width:100%" id="addParsedBtn">＋ 加入今日餐點紀錄</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: 無痛替換 -->
+  <section class="page" id="page-swap">
+    <div class="topbar">
+      <div><div class="greet">同場景低負擔替代選擇，套用後今日儀表板即時更新</div><h2>無痛餐點替換</h2></div>
+    </div>
+    <div class="card" style="margin-bottom:18px">
+      <h3>今日餐點一鍵替換</h3>
+      <div class="swap-grid" id="swapCards"></div>
+    </div>
+    <div class="card">
+      <h3>更多台灣外食替換靈感</h3>
+      <div class="chip-list" style="margin:0">
+        <span class="chip">鹹酥雞 → 烤雞胸（省 470 kcal）</span>
+        <span class="chip">乾拌麵 → 湯麵加蛋（省 60 kcal・鈉 -320 mg）</span>
+        <span class="chip">滷肉飯 → 雞肉飯少醬（省 140 kcal）</span>
+        <span class="chip">全糖紅茶 → 無糖青茶（省 180 kcal）</span>
+        <span class="chip">大薯 → 玉米杯（省 220 kcal）</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: 品項庫 -->
+  <section class="page" id="page-catalog">
+    <div class="topbar">
+      <div><div class="greet">收錄台灣常見超商、連鎖餐飲與外食參考份量</div><h2>台灣外食品項庫</h2></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="input-row">
+        <input class="inp" id="catSearch" placeholder="搜尋品項或商店（例如：雞胸、7-ELEVEN、便當）">
+        <select class="inp" id="catSort" style="flex:0 0 190px">
+          <option value="grade">依飲控評級</option>
+          <option value="kcal">熱量低到高</option>
+          <option value="pro">蛋白質高到低</option>
+          <option value="na">鈉含量低到高</option>
+        </select>
+      </div>
+      <div class="chip-list" id="storeChips" style="margin:0"></div>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </section>
+
+  <!-- PAGE 5: 下餐配餐 -->
+  <section class="page" id="page-next">
+    <div class="topbar">
+      <div><div class="greet" id="nextSub">依當日剩餘熱量與蛋白質缺口推薦下一餐</div><h2>下餐智慧配餐</h2></div>
+    </div>
+    <div class="chip-list" id="sceneChips">
+      <button class="chip active" data-scene="便利商店">🏪 便利商店</button>
+      <button class="chip" data-scene="自助餐">🍱 自助餐</button>
+      <button class="chip" data-scene="滷味">🍢 滷味</button>
+      <button class="chip" data-scene="健康餐盒">🥗 健康餐盒</button>
+    </div>
+    <div class="grid2-eq" id="recGrid"></div>
+    <div class="card">
+      <h3>配餐建議如何計算？</h3>
+      <p style="font-size:14.5px;color:var(--muted);line-height:1.7">
+        系統會即時讀取你今日剩餘的熱量額度與蛋白質缺口，從便利商店、自助餐、滷味與健康餐盒品項中挑選合適組合：優先控制在剩餘熱量範圍內、補足蛋白質並避免鈉含量過高。當你在「今日」頁套用餐點替換或新增紀錄後，這裡的推薦狀態也會同步重算。
+      </p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GOALS = {
+  cut:  { name:'減脂', kcal:1800, pro:120, fat:60, na:2400 },
+  keep: { name:'維持', kcal:2200, pro:110, fat:70, na:2400 },
+  bulk: { name:'增肌', kcal:2600, pro:150, fat:80, na:2600 }
+};
+
+const DEFAULT_MEALS = [
+  { id:1, time:'12:10', name:'炸雞腿便當', tag:'口語', kcal:780, pro:38, fat:38, na:1450, price:120 },
+  { id:2, time:'13:05', name:'珍珠奶茶（半糖）', tag:'口語', kcal:650, pro:6, fat:18, na:180, price:65 }
+];
+
+const SWAPS = [
+  {
+    from:'炸雞腿便當', to:'去皮滷雞腿便當',
+    old:{ kcal:780, pro:38, fat:38, na:1450 },
+    nw: { kcal:560, pro:40, fat:18, na:1030, price:115 }
+  },
+  {
+    from:'珍珠奶茶（半糖）', to:'無糖鮮奶茶',
+    old:{ kcal:650, pro:6, fat:18, na:180 },
+    nw: { kcal:350, pro:9, fat:8, na:120, price:60 }
+  }
+];
+
+const CATALOG = [
+  ['舒肥雞胸肉','7-ELEVEN','A',135,28,2,420,59],['茶葉蛋','7-ELEVEN','A',75,7,5,190,13],['無糖高纖豆漿','7-ELEVEN','A',160,15,6,110,25],
+  ['烤雞時蔬溫沙拉','7-ELEVEN','A',265,24,10,580,89],['鮪魚御飯糰','7-ELEVEN','B',210,7,6,460,36],['雞胸藜麥健康餐盒','7-ELEVEN','A',420,28,11,790,99],
+  ['義式嫩雞胸','全家','A',140,26,3,450,59],['烤地瓜（中）','全家','A',185,3,1,45,35],['高蛋白無糖豆漿','全家','A',190,20,7,130,35],
+  ['炙烤雞腿飯捲','全家','B',360,19,12,720,69],['健身G肉餐盒','全家','A',465,34,12,820,99],['溫泉蛋','全家','A',72,6,5,160,22],
+  ['嫩煎雞腿堡（去醬）','麥當勞','B',360,27,13,680,82],['四季沙拉（和風）','麥當勞','A',65,2,1,280,55],['玉米湯（小）','麥當勞','B',95,3,3,430,40],
+  ['大麥克','麥當勞','C',548,26,29,980,75],['麥脆雞腿（原味）','麥當勞','C',330,22,20,720,66],['無糖冰紅茶','麥當勞','A',0,0,0,15,38],
+  ['美式咖啡（無糖）','星巴克','A',15,1,0,15,115],['無糖那堤（脫脂奶）','星巴克','A',130,11,1,140,135],['烤雞生菜捲','星巴克','A',310,22,11,640,115],
+  ['焦糖瑪奇朵（大）','星巴克','C',250,10,7,150,155],['起司牛肉可頌','星巴克','C',420,16,24,780,110],
+  ['無糖四季春青茶','50嵐','A',0,0,0,10,35],['無糖鮮奶茶','50嵐','B',165,6,6,85,60],['微糖波霸紅茶拿鐵','50嵐','C',410,7,10,120,65],
+  ['半糖珍珠奶茶','50嵐','C',650,6,18,180,65],['無糖烏龍綠','50嵐','A',0,0,0,10,35],
+  ['冷藏舒肥雞胸','全聯','A',130,27,2,390,55],['無糖希臘優格','全聯','A',120,11,4,65,45],['水煮毛豆仁','全聯','A',145,13,6,210,49],
+  ['嫩豆腐一盒','全聯','A',155,15,8,40,22],['生菜沙拉盒','全聯','A',55,2,1,30,49],
+  ['去皮滷雞腿便當','外食熱門','A',560,40,18,1030,115],['炸雞腿便當','外食熱門','C',780,38,38,1450,120],['清燉牛肉麵（湯喝半）','外食熱門','B',520,32,16,1280,160],
+  ['紅燒牛肉麵','外食熱門','C',650,32,22,1770,160],['雞肉飯（少醬）＋燙青菜','外食熱門','B',460,22,12,860,95],['滷味蛋白餐（雞胸+豆腐+青菜）','外食熱門','A',340,34,11,880,115],
+  ['自助餐（魚排+三菜+半飯）','外食熱門','A',510,33,15,920,110],['鹹酥雞（一份）','外食熱門','C',610,28,38,1250,90],['水煮雞胸健康餐盒','外食熱門','A',450,38,10,690,130]
+].map((x,i)=>({id:100+i,name:x[0],store:x[1],grade:x[2],kcal:x[3],pro:x[4],fat:x[5],na:x[6],price:x[7]}));
+
+const RECS = {
+  '便利商店':[
+    { name:'超商補蛋白組合', desc:'舒肥雞胸肉＋茶葉蛋＋高蛋白無糖豆漿', kcal:335, pro:44, fat:11, na:740, price:107 },
+    { name:'超商正餐組合', desc:'雞胸藜麥健康餐盒＋無糖綠茶', kcal:420, pro:28, fat:11, na:790, price:124 }
+  ],
+  '自助餐':[
+    { name:'自助餐低油控卡組', desc:'清蒸魚排＋三樣水炒青菜＋半碗飯', kcal:430, pro:32, fat:12, na:840, price:110 },
+    { name:'自助餐補蛋白組', desc:'去皮滷雞腿＋板豆腐＋雙青菜（無飯）', kcal:360, pro:39, fat:14, na:920, price:115 }
+  ],
+  '滷味':[
+    { name:'滷味清爽蛋白組', desc:'雞胸肉＋嫩豆腐＋高麗菜＋金針菇（微醬）', kcal:310, pro:35, fat:9, na:820, price:115 },
+    { name:'滷味飽足均衡組', desc:'腱子肉＋冬粉＋青花菜＋杏鮑菇（不加沙茶）', kcal:420, pro:28, fat:10, na:960, price:130 }
+  ],
+  '健康餐盒':[
+    { name:'舒肥嫩雞低卡餐盒', desc:'舒肥雞胸＋紫米半飯＋水煮時蔬＋水煮蛋', kcal:410, pro:38, fat:9, na:650, price:130 },
+    { name:'炙烤鮭魚均衡餐盒', desc:'烤鮭魚＋藜麥飯＋綜合蔬菜', kcal:510, pro:34, fat:17, na:710, price:165 }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('shike_state') || 'null') || { goal:'cut', meals: JSON.parse(JSON.stringify(DEFAULT_MEALS)) };
+let currentParsed = null;
+let activeStore = '全部';
+let activeScene = '便利商店';
+
+function save(){ localStorage.setItem('shike_state', JSON.stringify(state)); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._tt); window._tt = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active', el.id==='page-'+p));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===p));
+  renderAll();
+}
+document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>goPage(b.dataset.page));
+
+function totals(){
+  return state.meals.reduce((a,m)=>({kcal:a.kcal+m.kcal,pro:a.pro+m.pro,fat:a.fat+m.fat,na:a.na+m.na}),{kcal:0,pro:0,fat:0,na:0});
+}
+
+function renderToday(){
+  const g = GOALS[state.goal], t = totals();
+  document.getElementById('goalBadge').textContent = `${g.name}目標 ${g.kcal.toLocaleString()} kcal`;
+  document.querySelectorAll('#goalSeg button').forEach(b=>b.classList.toggle('active', b.dataset.goal===state.goal));
+  document.getElementById('kcalNow').textContent = t.kcal.toLocaleString();
+  document.getElementById('kcalMax').textContent = `/ ${g.kcal.toLocaleString()} kcal`;
+  const remK = g.kcal - t.kcal, remP = Math.max(0, g.pro - t.pro);
+  document.getElementById('remainTxt').textContent = remK >= 0
+    ? `還剩 ${remK.toLocaleString()} kcal・蛋白質差 ${remP} g`
+    : `已超出 ${Math.abs(remK).toLocaleString()} kcal・蛋白質差 ${remP} g`;
+
+  const pct = Math.min(1, t.kcal / g.kcal);
+  const arc = document.getElementById('ringArc');
+  arc.style.strokeDashoffset = (427.26 * (1 - pct)).toFixed(1);
+  arc.style.stroke = t.kcal > g.kcal ? 'var(--red)' : 'var(--green)';
+
+  document.getElementById('pTxt').textContent = `${t.pro} / ${g.pro} g`;
+  document.getElementById('pBar').style.width = Math.min(100, t.pro/g.pro*100) + '%';
+  document.getElementById('naTxt').textContent = `${t.na.toLocaleString()} / ${g.na.toLocaleString()} mg`;
+  document.getElementById('naBar').style.width = Math.min(100, t.na/g.na*100) + '%';
+  document.getElementById('fTxt').textContent = `${t.fat} / ${g.fat} g`;
+  document.getElementById('fBar').style.width = Math.min(100, t.fat/g.fat*100) + '%';
+
+  const wb = document.getElementById('warnBox');
+  const fatPct = Math.round(t.fat/g.fat*100);
+  if(t.fat >= g.fat*0.85 || t.na >= g.na*0.75 || t.kcal > g.kcal){
+    wb.className = 'alert danger';
+    wb.innerHTML = `<b>地雷警示</b>：油脂已達上限 ${fatPct}%、鈉含量 ${t.na.toLocaleString()} mg 偏高。建議前往「無痛替換」或「下餐配餐」平衡今日攝取。`;
+  } else {
+    wb.className = 'alert ok';
+    wb.innerHTML = `<b>狀態良好</b>：目前油脂與鈉含量仍在控制區間內，記得補足剩餘的蛋白質需求！`;
+  }
+
+  document.getElementById('mealCount').textContent = `${state.meals.length} 筆`;
+  const ml = document.getElementById('mealList');
+  if(!state.meals.length){
+    ml.innerHTML = `<p style="color:var(--muted);text-align:center;padding:18px">今日尚未紀錄餐點，點右上角「紀錄一餐」開始吧！</p>`;
+  } else {
+    ml.innerHTML = state.meals.map(m=>`
+      <div class="meal-item">
+        <div>
+          <div class="meal-title">${m.time} ${m.name} <span class="badge">${m.tag}</span></div>
+          <div class="meal-meta">蛋白質 ${m.pro} g・油脂 ${m.fat} g・鈉 ${m.na} mg${m.price?`・約 NT$${m.price}`:''}</div>
+        </div>
+        <div class="meal-right">
+          <div class="meal-kcal">${m.kcal} kcal</div>
+          <button class="del-btn" onclick="delMeal(${m.id})">刪除</button>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function delMeal(id){
+  state.meals = state.meals.filter(m=>m.id!==id);
+  save(); renderAll(); toast('已刪除餐點紀錄');
+}
+
+function renderSwaps(){
+  const box = document.getElementById('swapCards');
+  box.innerHTML = SWAPS.map((s,idx)=>{
+    const hasOld = state.meals.some(m=>m.name===s.from);
+    const dK = s.old.kcal - s.nw.kcal, dNa = s.old.na - s.nw.na, dF = s.old.fat - s.nw.fat;
+    return `
+      <div class="swap-card">
+        <div class="swap-pair">
+          <div class="swap-side"><small>原本這樣吃</small><b>${s.from}</b><span>${s.old.kcal} kcal・鈉 ${s.old.na} mg</span></div>
+          <div style="text-align:center;font-weight:800;color:var(--green)">→</div>
+          <div class="swap-side new"><small>替換建議</small><b>${s.to}</b><span>${s.nw.kcal} kcal・鈉 ${s.nw.na} mg</span></div>
+        </div>
+        <div class="save-tags">
+          <span class="save-tag">省下 ${dK} kcal</span>
+          <span class="save-tag">鈉 -${dNa} mg</span>
+          <span class="save-tag">油脂 -${dF} g</span>
+        </div>
+        <button class="btn ${hasOld?'btn-amber':'btn-outline'}" ${hasOld?'':'disabled'} onclick="applySwap(${idx})">
+          ${hasOld ? '一鍵套用替換' : '已套用或今日無此品項'}
+        </button>
+      </div>`;
+  }).join('');
+}
+
+function applySwap(idx){
+  const s = SWAPS[idx];
+  const m = state.meals.find(x=>x.name===s.from);
+  if(!m) return;
+  Object.assign(m, { name:s.to, tag:'替換', ...s.nw });
+  save(); renderAll();
+  toast(`已替換為「${s.to}」，省下 ${s.old.kcal - s.nw.kcal} kcal`);
+}
+
+function parseText(text){
+  const t = text.trim();
+  let items = [];
+  const rules = [
+    ['牛肉麵', {name:'紅燒牛肉麵',kcal:650,pro:32,fat:22,na:1770,price:160,swap:'改點清燉牛肉湯麵（湯喝一半）可省約 130 kcal 與 490 mg 鈉'}],
+    ['茶葉蛋', {name:'茶葉蛋',kcal:75,pro:7,fat:5,na:190,price:13,swap:'茶葉蛋為優質蛋白來源，維持即可'}],
+    ['雞腿便當', {name:'炸雞腿便當',kcal:780,pro:38,fat:38,na:1450,price:120,swap:'換成去皮滷雞腿便當可省下 220 kcal 與 20 g 油脂'}],
+    ['珍珠奶茶', {name:'珍珠奶茶（半糖）',kcal:650,pro:6,fat:18,na:180,price:65,swap:'換成無糖鮮奶茶可省下 300 kcal'}],
+    ['雞胸', {name:'舒肥雞胸肉',kcal:135,pro:28,fat:2,na:420,price:59,swap:'高蛋白低脂，非常適合飲控'}],
+    ['飯糰', {name:'鮪魚御飯糰',kcal:210,pro:7,fat:6,na:460,price:36,swap:'搭配無糖豆漿可讓蛋白質更均衡'}],
+    ['鹹酥雞', {name:'鹹酥雞',kcal:610,pro:28,fat:38,na:1250,price:90,swap:'換成烤雞胸或滷味蛋白餐可省約 300–450 kcal'}],
+    ['青茶', {name:'無糖青茶',kcal:0,pro:0,fat:0,na:10,price:35,swap:'無糖茶零熱量，很棒的選擇'}],
+    ['沙拉', {name:'烤雞時蔬溫沙拉',kcal:265,pro:24,fat:10,na:580,price:89,swap:'醬料減半可再少約 60 kcal'}]
+  ];
+  rules.forEach(([k,v])=>{ if(t.includes(k)) items.push(v); });
+  if(!items.length) items.push({name:t||'綜合外食餐點',kcal:520,pro:22,fat:18,na:980,price:100,swap:'建議多加一份燙青菜或茶葉蛋，並減少滷汁與含糖飲料'});
+  const sum = items.reduce((a,x)=>({kcal:a.kcal+x.kcal,pro:a.pro+x.pro,fat:a.fat+x.fat,na:a.na+x.na,price:a.price+x.price}),{kcal:0,pro:0,fat:0,na:0,price:0});
+  currentParsed = { title: items.map(x=>x.name).join('＋'), base: sum, items, swap: items[0].swap };
+  document.getElementById('portionRange').value = 100;
+  renderParsed();
+}
+
+function renderParsed(){
+  if(!currentParsed) return;
+  const r = Number(document.getElementById('portionRange').value) / 100;
+  document.getElementById('portionVal').textContent = Math.round(r*100) + '%';
+  const k = Math.round(currentParsed.base.kcal*r), p = Math.round(currentParsed.base.pro*r),
+        f = Math.round(currentParsed.base.fat*r), n = Math.round(currentParsed.base.na*r);
+  document.getElementById('resTitle').textContent = currentParsed.title;
+  document.getElementById('rKcal').textContent = k;
+  document.getElementById('rPro').textContent = p + ' g';
+  document.getElementById('rFat').textContent = f + ' g';
+  document.getElementById('rNa').textContent = n + ' mg';
+
+  const lk = k>750?['r','熱量偏高']:k>550?['y','熱量注意']:['g','熱量安心'];
+  const lp = p>=25?['g','蛋白充足']:['y','蛋白偏低'];
+  const lf = f>22?['r','油脂偏高']:f>14?['y','油脂注意']:['g','油脂安心'];
+  const ln = n>1200?['r','鈉含量偏高']:n>800?['y','鈉含量注意']:['g','鈉含量安心'];
+  document.getElementById('lightRow').innerHTML = [lk,lp,lf,ln].map(x=>`<div class="light ${x[0]}">${x[1]}</div>`).join('');
+  document.getElementById('resBreakdown').innerHTML = '<b>組成拆解：</b>' + currentParsed.items.map(x=>`${x.name} (${Math.round(x.kcal*r)} kcal)`).join(' ＋ ');
+  document.getElementById('resSwap').innerHTML = `<b>替換建議：</b>${currentParsed.swap}`;
+}
+
+function quickParse(txt){
+  document.getElementById('mealInput').value = txt;
+  parseText(txt);
+}
+
+function renderCatalog(){
+  const stores = ['全部','7-ELEVEN','全家','麥當勞','星巴克','50嵐','全聯','外食熱門'];
+  document.getElementById('storeChips').innerHTML = stores.map(s=>`<button class="chip ${s===activeStore?'active':''}" onclick="activeStore='${s}';renderCatalog()">${s}</button>`).join('');
+  const q = document.getElementById('catSearch').value.trim().toLowerCase();
+  const sort = document.getElementById('catSort').value;
+  let list = CATALOG.filter(x=>(activeStore==='全部'||x.store===activeStore) && (!q || x.name.toLowerCase().includes(q) || x.store.toLowerCase().includes(q)));
+  if(sort==='grade') list.sort((a,b)=>a.grade.localeCompare(b.grade));
+  if(sort==='kcal') list.sort((a,b)=>a.kcal-b.kcal);
+  if(sort==='pro') list.sort((a,b)=>b.pro-a.pro);
+  if(sort==='na') list.sort((a,b)=>a.na-b.na);
+  document.getElementById('catGrid').innerHTML = list.map(x=>`
+    <div class="cat-item">
+      <div class="cat-top">
+        <div><b>${x.name}</b><div style="font-size:12px;color:var(--muted)">${x.store}・NT$${x.price}</div></div>
+        <span class="grade ${x.grade}">${x.grade} 級</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted)">${x.kcal} kcal・蛋白 ${x.pro}g・油 ${x.fat}g・鈉 ${x.na}mg</div>
+      <button class="btn btn-outline" style="margin-top:auto;padding:7px" onclick="addFromCatalog(${x.id})">＋ 加入今日紀錄</button>
+    </div>`).join('');
+}
+
+function addFromCatalog(id){
+  const x = CATALOG.find(i=>i.id===id); if(!x) return;
+  const now = new Date();
+  const hm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  state.meals.push({id:Date.now(),time:hm,name:x.name,tag:'品項庫',kcal:x.kcal,pro:x.pro,fat:x.fat,na:x.na,price:x.price});
+  save(); renderAll(); toast(`已加入「${x.name}」`);
+}
+
+function renderNext(){
+  const g = GOALS[state.goal], t = totals();
+  const remK = g.kcal - t.kcal, remP = Math.max(0, g.pro - t.pro);
+  document.getElementById('nextSub').textContent = `目前剩餘 ${Math.max(0,remK)} kcal・蛋白質還差 ${remP} g`;
+  document.querySelectorAll('#sceneChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.scene===activeScene));
+  const list = RECS[activeScene];
+  document.getElementById('recGrid').innerHTML = list.map((r,idx)=>{
+    const fits = r.kcal <= remK;
+    return `
+      <div class="card" style="border-color:${fits?'var(--green)':'var(--border)'}">
+        <h3>${r.name} <span class="badge">${fits?'符合剩餘額度':'略高於剩餘額度'}</span></h3>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:12px">${r.desc}</p>
+        <div class="stat4">
+          <div class="stat-box"><b>${r.kcal}</b><small>熱量 kcal</small></div>
+          <div class="stat-box"><b>${r.pro} g</b><small>蛋白質</small></div>
+          <div class="stat-box"><b>${r.na} mg</b><small>鈉含量</small></div>
+          <div class="stat-box"><b>NT$${r.price}</b><small>估計價格</small></div>
+        </div>
+        <button class="btn ${fits?'btn-primary':'btn-outline'}" style="width:100%" onclick="addRec('${activeScene}',${idx})">＋ 加入下餐推薦到紀錄</button>
+      </div>`;
+  }).join('');
+}
+
+function addRec(scene, idx){
+  const r = RECS[scene][idx];
+  const now = new Date();
+  const hm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  state.meals.push({id:Date.now(),time:hm,name:r.name,tag:'配餐',kcal:r.kcal,pro:r.pro,fat:r.fat,na:r.na,price:r.price});
+  save(); renderAll(); toast(`已將「${r.name}」加入今日紀錄`);
+}
+
+function renderAll(){ renderToday(); renderSwaps(); renderCatalog(); renderNext(); }
+
+// Events
+document.querySelectorAll('#goalSeg button').forEach(b=>b.onclick=()=>{ state.goal=b.dataset.goal; save(); renderAll(); });
+document.getElementById('parseBtn').onclick=()=>parseText(document.getElementById('mealInput').value);
+document.querySelectorAll('#sampleChips .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#sampleChips .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); quickParse(c.textContent);
+});
+document.getElementById('portionRange').oninput=renderParsed;
+document.getElementById('addParsedBtn').onclick=()=>{
+  if(!currentParsed) return;
+  const r = Number(document.getElementById('portionRange').value)/100;
+  const now = new Date(), hm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  state.meals.push({
+    id:Date.now(), time:hm, name:currentParsed.title, tag:'口語',
+    kcal:Math.round(currentParsed.base.kcal*r), pro:Math.round(currentParsed.base.pro*r),
+    fat:Math.round(currentParsed.base.fat*r), na:Math.round(currentParsed.base.na*r),
+    price:currentParsed.base.price
+  });
+  save(); renderAll(); toast(`已加入「${currentParsed.title}」`); goPage('today');
+};
+document.getElementById('photoInput').onchange=(e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const img = document.getElementById('camPreview');
+  img.src = URL.createObjectURL(f); img.style.display = 'block';
+  quickParse('炸雞腿便當');
+  toast('已載入餐點照片並完成示範估算');
+};
+document.getElementById('catSearch').oninput=renderCatalog;
+document.getElementById('catSort').onchange=renderCatalog;
+document.querySelectorAll('#sceneChips .chip').forEach(c=>c.onclick=()=>{ activeScene=c.dataset.scene; renderNext(); });
+document.getElementById('themeBtn').onclick=()=>{
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme', dark?'':'dark');
+  document.getElementById('themeBtn').textContent = dark ? '🌙 切換深色模式' : '☀️ 切換淺色模式';
+};
+document.getElementById('resetBtn').onclick=()=>{
+  state = { goal:'cut', meals: JSON.parse(JSON.stringify(DEFAULT_MEALS)) };
+  save(); renderAll(); toast('已重設為預設示範餐點');
+};
+
+const d = new Date();
+document.getElementById('dateStr').textContent = `${d.getMonth()+1} 月 ${d.getDate()} 日・今天也要好好吃`;
+parseText(document.getElementById('mealInput').value);
+renderAll();
+</script>
+</body>
+</html>
